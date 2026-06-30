@@ -1,71 +1,68 @@
 ---
 name: kana-convert
-description: Use when preparing a read-aloud manuscript for Irodori TTS and some kanji, proper nouns, alphabet/foreign words (横文字), numbers, units, or symbols may be misread by the speech model. Converts only the risky parts to kana, leaving normal kanji intact, and writes the result to a sibling .kana file.
+description: Irodori TTS の読み上げ原稿を準備するときに使う。漢字・固有名詞・横文字（アルファベット/外来語）・数詞・単位・記号など、音声モデルが誤読しそうな箇所だけをかなに開き、通常の漢字はそのまま残す。結果は元ファイルと同じ場所の .kana ファイルに書き出す。読み方・発音・ふりがな・カタカナ化の調整に。
 ---
 
 # kana-convert
 
-## Overview
+## 概要
 
-Irodori TTS reads normalized text directly (no G2P / no furigana stage), so the
-only way to fix a wrong reading is to rewrite the input. This skill rewrites a
-manuscript so the TTS reads it as intended — **opening only the parts likely to
-be misread into kana, and leaving normal kanji as-is** (kanji carries word
-boundaries and accent cues; converting everything to kana flattens prosody).
+Irodori TTS は正規化したテキストをそのまま読む（G2P もふりがな付与も無い）ため、読みを
+直す唯一の方法は入力テキストの書き換えです。このスキルは、**誤読しそうな箇所だけをかなに
+開き、通常の漢字は残して**原稿を書き換えます（漢字は単語区切りとアクセントの手がかりを
+持つので、全文かな化するとかえって平板になります）。
 
-## When to Use
+## いつ使うか
 
-- Preparing a script for `Irodori-TTS` (`gradio_app.py` / `gradio_app_voicedesign.py`).
-- A draft contains proper nouns, alphabet/foreign words, numbers, units, or
-  ambiguous-reading kanji that the model may pronounce wrong.
+- `Irodori-TTS`（`gradio_app.py` / `gradio_app_voicedesign.py`）用の原稿を準備するとき。
+- 下書きに、固有名詞・横文字・数詞・単位・読みが割れる漢字など、モデルが誤読しそうな語が
+  含まれているとき。
 
-Not for: full romanization, full kana transcription, or pronunciation dictionaries.
+対象外: 全文ローマ字化、全文かな起こし、発音辞書の作成。
 
-## Conversion Policy
+## 変換ポリシー
 
-Open **only the risky parts**. Keep common, unambiguous kanji.
+**危険な箇所だけ**開く。読みが明確な一般的な漢字は残す。
 
-| Target | Action | Example |
+| 対象 | 処理 | 例 |
 |---|---|---|
-| Alphabet / foreign words (横文字) | spell out in **katakana** | API → エーピーアイ |
-| Ambiguous-reading kanji, proper nouns (人名/地名) | open to **hiragana** with the context-correct reading | 行った → おこなった |
-| Numbers, counters, units, symbols | read out in kana | 3個 → さんこ、10km → じゅっキロ、% → パーセント |
-| Common, unambiguous kanji | **leave as-is** | 今日、設計 stay as kanji |
+| 横文字・アルファベット（外来語） | **カタカナ**読みに開く | API → エーピーアイ |
+| 読みが割れる漢字・固有名詞（人名/地名） | 文脈に合う読みの**ひらがな**に開く | 行った → おこなった |
+| 数詞・助数詞・単位・記号 | 読み下しのかなに開く | 3個 → さんこ、10km → じゅっキロ、% → パーセント |
+| 読みが明確な一般的な漢字 | **そのまま残す** | 今日、設計 は漢字のまま |
 
-- Kana choice: foreign words → katakana; Japanese readings → hiragana.
-- Preserve punctuation, line breaks, dialogue brackets, and emoji — do not alter
-  the manuscript's layout; only change readings.
+- かな種別: 横文字＝カタカナ、和語・漢語の読み＝ひらがな。
+- 句読点・改行・セリフの体裁・絵文字は保持する。原稿のレイアウトは変えず、読みだけ直す。
 
-## Workflow
+## 手順
 
-1. Receive an input file path (e.g. `prompts/draft.txt`). If no path is given, ask for one.
-2. Read the file. If it does not exist, report the error and stop (write nothing).
-3. Apply the Conversion Policy to produce the rewritten text.
-4. Determine the output path by inserting `.kana` before the extension:
-   `prompts/draft.txt` → `prompts/draft.kana.txt`; `draft.md` → `draft.kana.md`.
-   If the output already exists, confirm before overwriting.
-5. Write the rewritten text to the output file.
-6. In the chat (not the file), show a **change list** of `original → reading` so
-   the user can verify. If nothing needed changing, write the file unchanged and
-   report "変更なし".
+1. 入力ファイルのパスを受け取る（例 `prompts/draft.txt`）。指定が無ければ尋ねる。
+2. ファイルを読む。存在しなければエラーを報告して中止する（何も書き出さない）。
+3. 変換ポリシーを適用して書き換えたテキストを作る。
+4. 出力パスは拡張子の前に `.kana` を挿入して決める。
+   `prompts/draft.txt` → `prompts/draft.kana.txt`、`draft.md` → `draft.kana.md`。
+   既に出力ファイルがある場合は、上書き前に確認する。
+5. 書き換えたテキストを出力ファイルに保存する。
+6. チャット側に（ファイルには入れず）`元 → 読み` の**変更点一覧**を表示し、ユーザーが
+   検証できるようにする。変更が不要なら本文をそのまま書き出し、「変更なし」と報告する。
 
-Keep the file body clean (just the manuscript); the change list lives only in chat.
+ファイル本文はクリーンに保つ（原稿のみ）。変更点一覧はチャットにだけ出す。
 
-## Example
+## 例
 
-Input `prompts/draft.txt`:
+入力 `prompts/draft.txt`:
 
 ```
 今日はAPIの設計を行った。費用は3000円。
 ```
 
-Output `prompts/draft.kana.txt`:
+出力 `prompts/draft.kana.txt`:
 
 ```
 今日はエーピーアイの設計をおこなった。費用はさんぜんえん。
 ```
 
-Change list (shown in chat):
+変更点一覧（チャットに表示）:
 
 | 元 | 読み |
 |---|---|
@@ -75,11 +72,11 @@ Change list (shown in chat):
 
 「今日」「設計」「費用」は読みが明確なので漢字のまま。
 
-## Common Mistakes
+## よくある間違い
 
-- **Converting everything to kana.** Flattens word boundaries/accent — only open risky parts.
-- **Romaji instead of katakana** for foreign words (use エーピーアイ, not API/eipiai).
-- **Guessing proper-noun readings silently.** If a name's reading is genuinely
-  unknown, flag it in the change list and ask rather than guessing.
-- **Editing layout/punctuation.** Change readings only; keep line breaks and brackets.
-- **Re-converting a `*.kana.*` file.** Warn that the input is already converted.
+- **全文をかなにしてしまう。** 単語区切り・アクセントが平板化する。危険な箇所だけ開く。
+- **横文字をローマ字のまま残す／ローマ字読みにする。** カタカナで開く（API ではなくエーピーアイ）。
+- **固有名詞の読みを黙って推測する。** 人名などで読みが本当に不明なら、変更点一覧で印を付けて
+  確認する（推測で確定しない）。
+- **レイアウト・句読点を編集する。** 変えるのは読みだけ。改行・括弧は保持する。
+- **`*.kana.*` ファイルを再変換する。** 入力が変換済みである旨を警告する。
