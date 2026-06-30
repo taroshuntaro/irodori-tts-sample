@@ -1,0 +1,18 @@
+# Irodori-TTS engine itself is an external dependency (cloned via scripts/setup.sh).
+# We do not version it here — only our own artifacts.
+/Irodori-TTS/
+
+# Generated audio / outputs
+outputs/
+*.wav
+*.mp3
+*.flac
+
+# Python / venv (in case anything leaks to root)
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+*.swp
